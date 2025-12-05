@@ -1,0 +1,209 @@
+# Federated Learning Platform - Helm Values
+# Default configuration values
+
+# Global settings
+global:
+  environment: production
+  imagePullSecrets: []
+  storageClass: gp3
+
+# Coordinator Service
+coordinator:
+  enabled: true
+  replicaCount: 2
+  
+  image:
+    repository: fl-platform/coordinator
+    tag: latest
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 8000
+  
+  ingress:
+    enabled: true
+    className: nginx
+    annotations:
+      nginx.ingress.kubernetes.io/ssl-redirect: "true"
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - host: fl.example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: fl-coordinator-tls
+        hosts:
+          - fl.example.com
+  
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  
+  env:
+    APP_ENV: production
+    DEBUG: "false"
+    WORKERS: "4"
+  
+  secrets:
+    - name: fl-secrets
+      keys:
+        - SECRET_KEY
+        - JWT_SECRET
+        - DATABASE_URL
+
+# Aggregator Service
+aggregator:
+  enabled: true
+  replicaCount: 2
+  
+  image:
+    repository: fl-platform/aggregator
+    tag: latest
+    pullPolicy: IfNotPresent
+  
+  service:
+    type: ClusterIP
+    port: 8001
+  
+  resources:
+    requests:
+      cpu: 1000m
+      memory: 1Gi
+    limits:
+      cpu: 4000m
+      memory: 8Gi
+  
+  nodeSelector:
+    workload: aggregator
+  
+  tolerations:
+    - key: aggregator
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  
+  env:
+    AGGREGATION_TYPE: mpc
+    MIN_CLIENTS_FOR_AGGREGATION: "2"
+  
+  # For TEE-based aggregation
+  tee:
+    enabled: false
+    type: sgx  # sgx or nitro
+    sgx:
+      enabled: false
+      resources:
+        sgx.intel.com/epc: 8Gi
+
+# Model Registry
+modelRegistry:
+  enabled: true
+  replicaCount: 1
+  
+  image:
+    repository: fl-platform/model-registry
+    tag: latest
+  
+  storage:
+    type: s3
+    bucket: fl-platform-models
+    region: us-west-2
+
+# PostgreSQL (Bitnami chart)
+postgresql:
+  enabled: true
+  auth:
+    username: fluser
+    database: flplatform
+    existingSecret: fl-db-credentials
+  primary:
+    persistence:
+      size: 100Gi
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1Gi
+  metrics:
+    enabled: true
+
+# Redis (Bitnami chart)
+redis:
+  enabled: true
+  architecture: standalone
+  auth:
+    enabled: true
+    existingSecret: fl-redis-credentials
+  master:
+    persistence:
+      size: 10Gi
+
+# Kafka (Bitnami chart)
+kafka:
+  enabled: true
+  replicaCount: 3
+  persistence:
+    size: 50Gi
+  zookeeper:
+    replicaCount: 3
+
+# Monitoring
+monitoring:
+  enabled: true
+  
+  prometheus:
+    enabled: true
+    retention: 15d
+    storage: 50Gi
+  
+  grafana:
+    enabled: true
+    adminPassword: changeme
+    persistence:
+      enabled: true
+      size: 10Gi
+
+# Security
+security:
+  podSecurityPolicy:
+    enabled: true
+  
+  networkPolicies:
+    enabled: true
+  
+  rbac:
+    create: true
+  
+  serviceAccount:
+    create: true
+    annotations: {}
+
+# Observability
+observability:
+  tracing:
+    enabled: true
+    provider: jaeger
+    endpoint: http://jaeger-collector:14268/api/traces
+  
+  logging:
+    enabled: true
+    provider: loki
+    endpoint: http://loki:3100/loki/api/v1/push
+
+# Secrets (use external secrets operator in production)
+externalSecrets:
+  enabled: false
+  secretStore:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore

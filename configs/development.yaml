@@ -1,0 +1,90 @@
+# =============================================================================
+# Federated Learning Platform - Development Configuration
+# =============================================================================
+
+environment: development
+debug: true
+
+# Logging
+logging:
+  level: DEBUG
+  format: json
+  include_request_id: true
+
+# Coordinator Service
+coordinator:
+  host: 0.0.0.0
+  port: 8000
+  workers: 1
+  reload: true
+
+# Aggregator Service
+aggregator:
+  host: 0.0.0.0
+  port: 8001
+  workers: 1
+  secure_aggregation:
+    enabled: true
+    method: mpc  # mpc or tee
+    threshold: 2
+    timeout_seconds: 300
+
+# Database
+database:
+  url: postgresql://fl_user:fl_password@localhost:5432/federated_learning
+  pool_size: 5
+  max_overflow: 10
+  echo: true  # Log SQL queries
+
+# Redis
+redis:
+  url: redis://localhost:6379/0
+  password: null
+  ssl: false
+
+# Security
+security:
+  jwt:
+    secret_key: dev-secret-key-change-in-production
+    algorithm: HS256
+    access_token_expire_minutes: 60
+    refresh_token_expire_days: 7
+  cors:
+    origins:
+      - http://localhost:3000
+      - http://localhost:8080
+    allow_credentials: true
+
+# Differential Privacy Defaults
+differential_privacy:
+  enabled: true
+  epsilon: 1.0
+  delta: 1e-5
+  max_grad_norm: 1.0
+
+# Training Defaults
+training:
+  default_epochs_per_round: 1
+  default_batch_size: 32
+  default_learning_rate: 0.001
+  timeout_seconds: 1800
+
+# Model Storage
+storage:
+  backend: local
+  local_path: ./data/models
+  max_model_size_mb: 500
+
+# Monitoring
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+  health_check:
+    interval_seconds: 30
+
+# Rate Limiting (relaxed for development)
+rate_limiting:
+  enabled: false
+  requests_per_minute: 1000
+  burst: 100

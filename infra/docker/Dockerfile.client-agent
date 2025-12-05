@@ -1,0 +1,55 @@
+# FL Client Agent Dockerfile
+# Designed for on-premises deployment at data holders
+
+# Build stage with CUDA support (optional)
+ARG BASE_IMAGE=python:3.11-slim
+FROM ${BASE_IMAGE} as builder
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY services/client-agent/requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Production stage
+FROM ${BASE_IMAGE}
+
+# Security
+RUN groupadd -r flclient && useradd -r -g flclient flclient
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY services/client-agent /app/
+
+# Create directories for keys and data
+RUN mkdir -p /app/data /app/keys /app/logs && \
+    chown -R flclient:flclient /app
+
+USER flclient
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    FL_DATA_PATH=/app/data \
+    FL_LOG_LEVEL=INFO
+
+# Volume mounts for data and keys
+VOLUME ["/app/data", "/app/keys"]
+
+# Entry point
+ENTRYPOINT ["python", "-m", "agent.main"]
+CMD ["--config", "/app/config.yaml"]

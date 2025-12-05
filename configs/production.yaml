@@ -1,0 +1,124 @@
+# =============================================================================
+# Federated Learning Platform - Production Configuration
+# =============================================================================
+
+environment: production
+debug: false
+
+# Logging
+logging:
+  level: INFO
+  format: json
+  include_request_id: true
+  structured: true
+
+# Coordinator Service
+coordinator:
+  host: 0.0.0.0
+  port: 8000
+  workers: 4
+  reload: false
+  timeout_keep_alive: 30
+
+# Aggregator Service
+aggregator:
+  host: 0.0.0.0
+  port: 8001
+  workers: 2
+  secure_aggregation:
+    enabled: true
+    method: mpc  # mpc or tee
+    threshold: 3
+    timeout_seconds: 600
+  tee:
+    enabled: false
+    provider: nitro  # sgx or nitro
+    attestation_required: true
+
+# Database
+database:
+  # URL should be set via environment variable
+  pool_size: 20
+  max_overflow: 30
+  echo: false
+  pool_pre_ping: true
+  pool_recycle: 3600
+
+# Redis
+redis:
+  # URL should be set via environment variable
+  ssl: true
+  connection_pool_size: 20
+
+# Security
+security:
+  jwt:
+    # Secret should be set via environment variable
+    algorithm: HS256
+    access_token_expire_minutes: 30
+    refresh_token_expire_days: 7
+  cors:
+    origins:
+      - https://fl-platform.example.com
+    allow_credentials: true
+  rate_limiting:
+    enabled: true
+    requests_per_minute: 100
+    burst: 20
+
+# Differential Privacy Defaults
+differential_privacy:
+  enabled: true
+  epsilon: 1.0
+  delta: 1e-5
+  max_grad_norm: 1.0
+  noise_multiplier: 1.1
+
+# Training Defaults
+training:
+  default_epochs_per_round: 1
+  default_batch_size: 32
+  default_learning_rate: 0.001
+  timeout_seconds: 3600
+  max_concurrent_rounds: 10
+
+# Model Storage
+storage:
+  backend: s3
+  s3:
+    bucket: fl-platform-models-prod
+    region: us-east-1
+    encryption: AES256
+  max_model_size_mb: 1000
+  retention_days: 365
+
+# Monitoring
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+  grafana:
+    enabled: true
+  health_check:
+    interval_seconds: 10
+  alerting:
+    enabled: true
+    slack_webhook: ${SLACK_WEBHOOK_URL}
+
+# Rate Limiting
+rate_limiting:
+  enabled: true
+  requests_per_minute: 100
+  burst: 20
+  by_ip: true
+  by_user: true
+
+# Audit
+audit:
+  enabled: true
+  log_all_requests: true
+  retention_days: 90
+  sensitive_fields:
+    - password
+    - client_secret
+    - private_key

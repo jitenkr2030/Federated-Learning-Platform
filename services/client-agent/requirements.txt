@@ -1,0 +1,40 @@
+# FL Client Agent Dependencies
+
+# Federated Learning
+flwr>=1.5.0
+
+# Deep Learning
+torch>=2.1.0
+torchvision>=0.16.0
+
+# Differential Privacy
+opacus>=1.4.0
+
+# HTTP Client
+httpx>=0.25.0
+
+# Configuration
+pyyaml>=6.0.1
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Cryptography
+cryptography>=41.0.0
+pynacl>=1.5.0
+
+# System Monitoring
+psutil>=5.9.0
+
+# Logging
+structlog>=23.2.0
+
+# Numerical
+numpy>=1.24.0
+
+# Utilities
+python-dotenv>=1.0.0
+tenacity>=8.2.0
+
+# Development
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
